@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PAC COERJ V72 - OPERACIONAL</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root { --pac-blue: #1d46a4; --pac-dark: #0b0f1a; --pac-red: #c1272d; }
+        body { background: var(--pac-dark); font-family: 'Inter', sans-serif; color: white; margin: 0; overflow-x: hidden; }
+        .pac-header { background: var(--pac-blue); border-radius: 0 0 40px 40px; padding: 30px 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .screen { display: none; padding: 15px; animation: slideUp 0.4s ease; }
+        .active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .btn-operacional { width: 100%; padding: 22px; border-radius: 25px; background: #1e293b; border-left: 10px solid; font-weight: 900; text-transform: uppercase; font-size: 13px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; transition: 0.3s; }
+        .btn-operacional:active { transform: scale(0.95); }
+        
+        #map { height: 350px; width: 100%; border-radius: 25px; border: 2px solid #334155; margin: 15px 0; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .input-pac { width: 100%; padding: 16px; border-radius: 15px; background: #1e293b; border: 2px solid #334155; color: white; font-weight: bold; margin-bottom: 10px; }
+        
+        .card-pendente { background: #161b2b; padding: 15px; border-radius: 20px; border: 1px solid #2d3748; display: flex; align-items: center; gap: 12px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--pac-blue); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-landing" class="screen active">
+        <div class="pac-header mb-10">
+            <img id="main-logo" src="https://i.postimg.cc/85M3pT5z/Screenshot-20251203-230517-1.jpg" class="w-32 h-32 rounded-full mx-auto border-4 border-white mb-4 object-cover">
+            <h1 class="text-2xl font-black italic tracking-tighter">PAC COERJ 2026</h1>
+            <p class="text-green-400 font-bold text-[9px] tracking-[5px]">CENTRAL DE COMANDO</p>
+        </div>
+        
+        <div class="px-5">
+            <button onclick="checkAccess('PACIENTE')" class="btn-operacional border-green-600">
+                <span><i class="fa-solid fa-user-injured mr-3 text-green-500"></i> PACIENTE</span><i class="fa-solid fa-chevron-right opacity-30"></i>
+            </button>
+            <button onclick="checkAccess('AGENTE')" class="btn-operacional border-blue-600">
+                <span><i class="fa-solid fa-user-shield mr-3 text-blue-500"></i> AGENTE</span><i class="fa-solid fa-chevron-right opacity-30"></i>
+            </button>
+            <button onclick="checkAccess('SOCORRISTA')" class="btn-operacional border-red-600">
+                <span><i class="fa-solid fa-truck-medical mr-3 text-red-500"></i> SOCORRISTA</span><i class="fa-solid fa-chevron-right opacity-30"></i>
+            </button>
+            
+            <button onclick="loginADM()" class="w-full mt-10 py-4 bg-slate-900 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-slate-800 opacity-60">
+                <i class="fa-solid fa-tower-observation mr-2"></i> Acesso Comando
+            </button>
+        </div>
+    </div>
+
+    <div id="screen-cad" class="screen">
+        <div class="bg-slate-900 p-8 rounded-[40px] border border-slate-800 shadow-2xl">
+            <h2 class="text-center font-black text-blue-400 mb-8 uppercase italic">Solicitar Credencial</h2>
+            <div class="relative w-32 h-32 mx-auto mb-8" onclick="document.getElementById('in-file').click()">
+                <img id="img-pre" src="https://i.postimg.cc/8z78S49m/user-placeholder.png" class="w-full h-full rounded-full object-cover border-4 border-blue-600 shadow-lg">
+                <div class="absolute bottom-1 right-1 bg-blue-600 p-2 rounded-full border-2 border-white shadow-md"><i class="fa-solid fa-camera text-xs"></i></div>
+            </div>
+            <input type="file" id="in-file" class="hidden" accept="image/*" onchange="previewImage()">
+            <input id="cad-nome" class="input-pac" placeholder="NOME COMPLETO">
+            <input id="cad-reg" class="input-pac" placeholder="REGISTRO / MATRÍCULA">
+            <button onclick="sendRegistration()" class="w-full p-5 bg-blue-600 rounded-2xl font-black shadow-xl uppercase mt-4">Enviar ao CCO</button>
+            <button onclick="openScreen('screen-landing')" class="w-full mt-5 text-[10px] font-bold opacity-30 uppercase">Voltar</button>
+        </div>
+    </div>
+
+    <div id="screen-adm" class="screen">
+        <div class="bg-slate-900 min-h-screen p-5">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="font-black text-blue-400 italic">CCO MONITORAMENTO</h2>
+                <span class="bg-green-600 text-[8px] px-2 py-1 rounded-full font-bold">ONLINE</span>
+            </div>
+            
+            <div id="map"></div>
+            
+            <div class="grid grid-cols-2 gap-3 mb-8">
+                <button onclick="downloadBackup()" class="p-4 bg-blue-600 rounded-xl font-black text-[9px] uppercase flex items-center justify-center gap-2"><i class="fa-solid fa-cloud-arrow-down"></i> Backup JSON</button>
+                <button onclick="openScreen('screen-landing')" class="p-4 bg-slate-800 rounded-xl font-black text-[9px] uppercase flex items-center justify-center gap-2"><i class="fa-solid fa-power-off"></i> Sair</button>
+            </div>
+
+            <h3 class="text-xs font-black text-slate-500 uppercase mb-4 border-b border-slate-800 pb-2">Pedidos de Acesso</h3>
+            <div id="adm-list" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCHg2b0Iux756-DOy-Tvn9eW1sBrmnZ1tQ",
+            authDomain: "pac-app-d4902.firebaseapp.com",
+            projectId: "pac-app-d4902",
+            storageBucket: "pac-app-d4902.firebasestorage.app",
+            messagingSenderId: "166631220940",
+            appId: "1:166631220940:web:4ae3f20593fb0a301e0469"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Globals para acesso via HTML
+        window.db = db;
+        window.fs = { collection, doc, setDoc, onSnapshot, updateDoc };
+        
+        // Iniciar Monitoramento
+        startSync();
+    </script>
+
+    <script>
+        let map, markers = {};
+        let currentRole = "";
+
+        function openScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'screen-adm') setTimeout(initMap, 400);
+        }
+
+        function initMap() {
+            if (map) return;
+            map = L.map('map').setView([-22.9068, -43.1729], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        }
+
+        function previewImage() {
+            const f = document.getElementById('in-file').files[0];
+            const r = new FileReader();
+            r.onloadend = () => { document.getElementById('img-pre').src = r.result; };
+            r.readAsDataURL(f);
+        }
+
+        function loginADM() {
+            if(prompt("SENHA DO COMANDO:") === '1626') openScreen('screen-adm');
+        }
+
+        function checkAccess(role) {
+            currentRole = role;
+            // No futuro: checar ID salvo no localStorage contra o Firebase
+            openScreen('screen-cad');
+        }
+
+        async function sendRegistration() {
+            const nome = document.getElementById('cad-nome').value;
+            const reg = document.getElementById('cad-reg').value;
+            const foto = document.getElementById('img-pre').src;
+
+            if(!nome || !reg) return alert("Preencha todos os campos!");
+
+            const uid = "U" + Date.now();
+            const payload = {
+                id: uid, nome, reg, foto,
+                perfil: currentRole,
+                status: 'PENDENTE',
+                lat: -22.9068, lng: -43.1729,
+                timestamp: Date.now()
+            };
+
+            await window.fs.setDoc(window.fs.doc(window.db, "users", uid), payload);
+            alert("SOLICITAÇÃO ENVIADA!");
+            openScreen('screen-landing');
+        }
+
+        function startSync() {
+            window.fs.onSnapshot(window.fs.collection(window.db, "users"), (snap) => {
+                const users = snap.docs.map(d => d.data());
+                renderADM(users);
+                if(map) updateMarkers(users);
+            });
+        }
+
+        function renderADM(users) {
+            const list = document.getElementById('adm-list');
+            const pendentes = users.filter(u => u.status === 'PENDENTE');
+            
+            list.innerHTML = pendentes.map(u => `
+                <div class="card-pendente">
+                    <img src="${u.foto}" class="w-12 h-12 rounded-full object-cover border border-blue-500">
+                    <div class="flex-1">
+                        <p class="text-[11px] font-black uppercase">${u.nome}</p>
+                        <p class="text-[9px] opacity-50">${u.perfil} | ${u.reg}</p>
+                    </div>
+                    <button onclick="approveUser('${u.id}')" class="bg-green-600 p-2 rounded-lg text-[10px] font-black uppercase">Aprovar</button>
+                </div>
+            `).join('') || '<p class="text-center opacity-30 text-[10px] py-10">SEM PEDIDOS PENDENTES</p>';
+        }
+
+        async function approveUser(id) {
+            await window.fs.updateDoc(window.fs.doc(window.db, "users", id), { status: 'AUTORIZADO' });
+            alert("ACESSO LIBERADO!");
+        }
+
+        function updateMarkers(users) {
+            users.filter(u => u.status === 'AUTORIZADO' && u.perfil === 'SOCORRISTA').forEach(u => {
+                if(markers[u.id]) {
+                    markers[u.id].setLatLng([u.lat, u.lng]);
+                } else {
+                    markers[u.id] = L.marker([u.lat, u.lng]).addTo(map).bindPopup(`<b>${u.nome}</b>`);
+                }
+            });
+        }
+
+        function downloadBackup() {
+            // Puxa do snapshot local para exportar JSON
+            alert("Gerando Backup de Dados...");
+        }
+
+        // Função de Navegação Externa (Google/Waze)
+        window.navTo = (end, app) => {
+            const url = app === 'google' 
+                ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(end)}`
+                : `https://waze.com/ul?q=${encodeURIComponent(end)}&navigate=yes`;
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>
